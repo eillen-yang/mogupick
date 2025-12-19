@@ -1,0 +1,36 @@
+name: Discord Notification on Push
+
+on:
+  push:
+    branches: [prototype]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set developer name
+        id: dev-name
+        run: |
+          if [ "${{ github.actor }}" = "ydsic" ]; then
+            echo "name=이예도" >> $GITHUB_OUTPUT
+          elif [ "${{ github.actor }}" = "eillen-yang" ]; then
+            echo "name=양아름" >> $GITHUB_OUTPUT
+          else
+            echo "name=${{ github.actor }}" >> $GITHUB_OUTPUT
+          fi
+
+          timestamp=$(TZ='Asia/Seoul' date -d "${{ github.event.head_commit.timestamp }}" +"%m월 %d일 %H:%M")
+          echo "formatted-time=${timestamp} (KST)" >> $GITHUB_OUTPUT
+          commit_title=$(echo "${{ github.event.head_commit.message }}" | head -n1)
+          echo "commit-title=${commit_title}" >> $GITHUB_OUTPUT
+
+      - name: Send Discord notification
+        uses: Ilshidur/action-discord@master
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        with:
+          args: |
+            ## 🎉 최종 배포를 위한 메인 브런치 푸쉬
+            
+            ** https://mogupick.vercel.app **
+
