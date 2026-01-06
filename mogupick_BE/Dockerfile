@@ -1,16 +1,20 @@
-# --- Java 17 JRE 기반 이미지 ---
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jdk AS builder
+WORKDIR /workspace
 
-# 앱 실행 디렉토리
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle* settings.gradle* ./
+RUN chmod +x gradlew
+
+COPY src src
+RUN ./gradlew --no-daemon clean bootJar
+
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 
-# JAR 파일 복사 (GitHub Actions에서 ./gradlew bootJar 실행 후 build/libs에 생성)
-ARG JAR_FILE=build/libs/*.jar
-COPY ${JAR_FILE} app.jar
+COPY --from=builder /workspace/build/libs/*.jar /app/app.jar
 
-# JVM 옵션은 환경변수 JAVA_OPTS로 주입 가능 (.env에서 관리)
 ENV JAVA_OPTS=""
-
 EXPOSE 8080
 
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
