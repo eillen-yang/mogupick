@@ -1,0 +1,41 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root  # root 비밀번호 설정
+      MYSQL_DATABASE: root  # root 데이터베이스 이름 설정
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      timeout: 10s
+      retries: 10
+
+
+  be:
+    build:
+      context: ./mogupick_BE
+      dockerfile: Dockerfile
+    container_name: app-be
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  fe:
+    build:
+      context: ./mogupick_FE
+      dockerfile: Dockerfile
+    container_name: app-fe
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - be
+
+volumes:
+  mysql_data:
